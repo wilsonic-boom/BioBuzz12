@@ -1,28 +1,26 @@
 package Rishitsayshi;
 
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.Servo;
+import dev.nextftc.hardware.actuators.NextServo;
+import dev.nextftc.robot.Telemetry;
+import dev.nextftc.robot.opmode.NextOpMode;
+import dev.nextftc.robot.opmode.NextTeleop;
 
-@TeleOp(name = "Maxservo")
-public class Maxservo extends LinearOpMode {
+@NextTeleop(name = "Rishit Maxservo")
+public class Maxservo extends NextOpMode {
+
+    private final NextServo myServo = new NextServo("servo");
+
+    public Maxservo(Robot robot) {
+        super(robot);
+    }
 
     @Override
-    public void runOpMode() {
-        Servo myServo = hardwareMap.get(Servo.class, "servo");
-        myServo.scaleRange(0.0, 0.8);
+    public void start() {
+        myServo.setPosition(0.8);
+    }
 
-        waitForStart();
-
-        if (opModeIsActive()) {
-            // Moves the servo to 0.8 (since 1.0 is scaled to 0.8)
-            myServo.setPosition(1.0);
-
-            // Keep the OpMode alive until you press Stop
-            while (opModeIsActive()) {
-                telemetry.addData("Servo Position", myServo.getPosition());
-                telemetry.update();
-            }
-        }
+    @Override
+    public void periodic() {
+        Telemetry.log("Servo Position", myServo.getPosition());
     }
 }

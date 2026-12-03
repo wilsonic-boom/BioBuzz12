@@ -1,32 +1,32 @@
 package Rishitsayshi;
 
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import dev.nextftc.robot.Telemetry;
+import dev.nextftc.robot.opmode.NextOpMode;
+import dev.nextftc.robot.opmode.NextTeleop;
+import dev.nextftc.robot.triggers.CommandGamepad;
 
-@TeleOp(name = "Rishit Pinpoint TeleOp", group = "test")
-public class FieldCentricDrive extends LinearOpMode {
-    MecanumDrive drive = new MecanumDrive();
+@NextTeleop(name = "Rishit Pinpoint TeleOp", group = "test")
+public class FieldCentricDrive extends NextOpMode {
+
+    private final MecanumDrive drive = new MecanumDrive();
+    private final CommandGamepad driver;
+
+    public FieldCentricDrive(Robot robot) {
+        super(robot);
+        drive.configure(false);
+
+        driver = new CommandGamepad(gamepad1);
+        driver.y().onTrue(drive.zeroHeading());
+    }
 
     @Override
-    public void runOpMode() {
-        // false = keep the pose saved from PinpointLocalisationAuto
-        drive.init(hardwareMap, false);
-        drive.setPose(PoseStorage.currentPose);
+    public void start() {
+        drive.startFieldCentric(gamepad1).schedule();
+    }
 
-        waitForStart();
-
-        while (opModeIsActive()) {
-            drive.update();
-
-            if (gamepad1.y) {
-                drive.zeroDriverHeading();
-            }
-
-            double forward = -gamepad1.left_stick_y;
-            double strafe = gamepad1.left_stick_x;
-            double rotate = gamepad1.right_stick_x;
-
-            drive.driveFieldRelative(forward, strafe, rotate);
-        }
+    @Override
+    public void periodic() {
+        drive.periodic();
+        Telemetry.log("TeleOp Pose", drive.getPose());
     }
 }

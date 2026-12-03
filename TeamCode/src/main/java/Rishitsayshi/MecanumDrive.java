@@ -1,45 +1,41 @@
 package Rishitsayshi;
 
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.pedropathing.ivy.Command;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.robotcore.hardware.Gamepad;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 
-public class MecanumDrive {
-    private DcMotor frontLeftMotor, backLeftMotor, frontRightMotor, backRightMotor;
-    private GoBildaPinpointDriver pinpoint;
+import dev.nextftc.control.geometry.Pose2d;
+import dev.nextftc.hardware.actuators.NextMotor;
+import dev.nextftc.hardware.sensors.NextPinpoint;
+import dev.nextftc.robot.Mechanism;
+import dev.nextftc.robot.drive.DriveCommands;
+
+public class MecanumDrive implements Mechanism {
+    public final NextMotor frontLeft  = new NextMotor("front_left_motor");
+    public final NextMotor frontRight = new NextMotor("front_right_motor");
+    public final NextMotor backLeft   = new NextMotor("back_left_motor");
+    public final NextMotor backRight  = new NextMotor("back_right_motor");
+    public final NextPinpoint pinpoint = new NextPinpoint("pinpoint");
+
     private double driverHeadingOffset = 0.0;
 
-    public void init(HardwareMap hwMap) {
-        init(hwMap, true);
-    }
+    public void configure(boolean resetOdometry) {
+        frontLeft.setDirection(NextMotor.Direction.REVERSE);
+        backLeft.setDirection(NextMotor.Direction.REVERSE);
 
-    public void init(HardwareMap hwMap, boolean resetOdometry) {
-        frontLeftMotor  = hwMap.get(DcMotor.class, "front_left_motor");
-        backLeftMotor   = hwMap.get(DcMotor.class, "back_left_motor");
-        frontRightMotor = hwMap.get(DcMotor.class, "front_right_motor");
-        backRightMotor  = hwMap.get(DcMotor.class, "back_right_motor");
+        frontLeft.setZeroPowerBehavior(NextMotor.ZeroPowerBehavior.BRAKE);
+        frontRight.setZeroPowerBehavior(NextMotor.ZeroPowerBehavior.BRAKE);
+        backLeft.setZeroPowerBehavior(NextMotor.ZeroPowerBehavior.BRAKE);
+        backRight.setZeroPowerBehavior(NextMotor.ZeroPowerBehavior.BRAKE);
 
-        frontLeftMotor.setDirection(DcMotor.Direction.REVERSE);
-        backLeftMotor.setDirection(DcMotor.Direction.REVERSE);
-
-        frontLeftMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backLeftMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        frontRightMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backRightMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        frontLeftMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        backLeftMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        frontRightMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        backRightMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-
-        pinpoint = hwMap.get(GoBildaPinpointDriver.class, "pinpoint");
-        pinpoint.setOffsets(0.0, 0.0, DistanceUnit.MM);
-        pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        pinpoint.setEncoderDirections(
+        GoBildaPinpointDriver dev = pinpoint.getDevice();
+        dev.setOffsets(0.0, 0.0, DistanceUnit.MM);
+        dev.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+        dev.setEncoderDirections(
                 GoBildaPinpointDriver.EncoderDirection.FORWARD,
                 GoBildaPinpointDriver.EncoderDirection.FORWARD
         );
@@ -49,64 +45,35 @@ public class MecanumDrive {
         }
     }
 
-    public void update() {
+    @Override
+    public void periodic() {
         pinpoint.update();
     }
 
-    public Pose2D getPose() {
-        return pinpoint.getPosition();
+    public Pose2d getPose() {
+        return pinpoint.getPose();
     }
 
-    public void setPose(Pose2D pose) {
-        if (pose != null) {
-            pinpoint.setPosition(pose);
-        }
-    }
-
-    public void zeroDriverHeading() {
-        driverHeadingOffset = getRawHeadingRadians();
+    public void setStartPose(double xInches, double yInches, double headingDeg) {
+        pinpoint.getDevice().setPosition(
+                new Pose2D(DistanceUnit.INCH, xInches, yInches, AngleUnit.DEGREES, headingDeg)
+        );
     }
 
     private double getRawHeadingRadians() {
-        double heading = pinpoint.getPosition().getHeading(AngleUnit.RADIANS);
+        double heading = pinpoint.getDevice().getPosition().getHeading(AngleUnit.RADIANS);
         return Double.isNaN(heading) ? 0.0 : heading;
     }
 
-    public double getHeadingRadians() {
-        return AngleUnit.normalizeRadians(getRawHeadingRadians() - driverHeadingOffset);
+    public Command zeroHeading() {
+        return instant(() -> driverHeadingOffset = getRawHeadingRadians());
     }
 
-    public void drive(double forward, double strafe, double rotate) {
-        double frontLeftPower  = forward + strafe + rotate;
-        double backLeftPower   = forward - strafe + rotate;
-        double frontRightPower = forward - strafe - rotate;
-        double backRightPower  = forward + strafe - rotate;
-
-        double maxPower = 1.0;
-        double maxSpeed = 1.0;
-
-        maxPower = Math.max(maxPower, Math.abs(frontLeftPower));
-        maxPower = Math.max(maxPower, Math.abs(backLeftPower));
-        maxPower = Math.max(maxPower, Math.abs(frontRightPower));
-        maxPower = Math.max(maxPower, Math.abs(backRightPower));
-
-        frontLeftMotor.setPower(maxSpeed * (frontLeftPower / maxPower));
-        backLeftMotor.setPower(maxSpeed * (backLeftPower / maxPower));
-        frontRightMotor.setPower(maxSpeed * (frontRightPower / maxPower));
-        backRightMotor.setPower(maxSpeed * (backRightPower / maxPower));
-    }
-
-    public void driveFieldRelative(double forward, double strafe, double rotate) {
-        double heading = getHeadingRadians();
-
-        double theta = Math.atan2(forward, strafe);
-        double r = Math.hypot(strafe, forward);
-
-        theta = AngleUnit.normalizeRadians(theta - heading);
-
-        double newForward = r * Math.sin(theta);
-        double newStrafe  = r * Math.cos(theta);
-
-        this.drive(newForward, newStrafe, rotate);
+    public Command startFieldCentric(Gamepad gamepad) {
+        return DriveCommands.mecanumDriveFieldCentric(
+                frontLeft, frontRight, backLeft, backRight,
+                gamepad,
+                () -> AngleUnit.normalizeRadians(getRawHeadingRadians() - driverHeadingOffset)
+        );
     }
 }

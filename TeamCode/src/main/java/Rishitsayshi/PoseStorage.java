@@ -1,12 +1,7 @@
 package Rishitsayshi;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
-
+import dev.nextftc.control.geometry.Pose2d;
 
 public class PoseStorage {
-    public static Pose2D currentPose = new Pose2D(
-            DistanceUnit.MM, 0.0, 0.0, AngleUnit.RADIANS, 0.0
-    );
+    public static Pose2d currentPose = Pose2d.zero;
 }
