@@ -27,7 +27,5 @@ allprojects {
 }
 
 repositories {
-    maven {
-        url 'https://repo.diary.foundation/releases'
-    }
+    mavenCentral()
 }
