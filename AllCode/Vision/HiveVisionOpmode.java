@@ -1,0 +1,33 @@
+package org.firstinspires.ftc.teamcode;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
+import android.util.Size;
+
+@TeleOp(name = "HiveVisionOpmode")
+public class HiveVisionOpmode extends LinearOpMode {
+    BallDetectorPipeline baller = new BallDetectorPipeline();
+
+    @Override
+    public void runOpMode() {
+        VisionPortal portal = new VisionPortal.Builder()
+                .setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"))
+                .setCameraResolution(new Size(1280, 720))
+                .addProcessor(baller)
+                .enableLiveView(true)
+                .build();
+
+        waitForStart();
+
+        while (opModeIsActive()) {
+            BallDetectorPipeline.BallBlob red = baller.bestOf(BallDetectorPipeline.BallColor.RED);
+            if (red != null) {
+                telemetry.addData("red", "cx=%.2f cy=%.2f", red.cxNorm, red.cyNorm);
+            }
+            telemetry.update();
+        }
+
+        portal.close();
+    }
+}
